@@ -23,7 +23,6 @@ import Companies from './routes/Companies/Companies'
 import Company from './routes/Company/Company'
 import MyJobs from './routes/MyJobs/MyJobs'
 import Interviews from './routes/Interviews/Interviews'
-import ResumeScore from './routes/ResumeScore/ResumeScore'
 
 const route = createBrowserRouter([
   {
@@ -57,10 +56,6 @@ const route = createBrowserRouter([
       {
         path: "/MyJobs",
         element: <MyJobs />,
-      },
-      {
-        path: "/ResumeScore",
-        element: <ResumeScore />,
       },
       {
         path: "/CandidateLogin",

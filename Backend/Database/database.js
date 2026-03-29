@@ -80,6 +80,9 @@ const candidateSchema = new Schema(
     emptype: { type: [String], default: ["Full Time"] },
     jobtitle: String,
     img: { type: String, default: "/Upload/new-user-pp.jpg" },
+    passwordHash: String,
+    authProvider: { type: String, default: "local" },
+    lastLoginAt: Date,
     valid: { type: Boolean, default: false },
   },
   { timestamps: true }
@@ -102,6 +105,9 @@ const employerSchema = new Schema({
   compname: String,
   interviews: [{ type: mongoose.Schema.Types.ObjectId, ref: "interview" }],
   postedjobs: [{ type: mongoose.Schema.Types.ObjectId, ref: "job" }],
+  passwordHash: String,
+  authProvider: { type: String, default: "local" },
+  lastLoginAt: Date,
   valid: { type: Boolean, default: false },
 });
 

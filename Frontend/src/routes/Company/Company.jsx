@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { CiBookmark } from "react-icons/ci";
+import { BsBookmarkFill } from "react-icons/bs";
 import { IoLocationSharp } from "react-icons/io5";
 import { GiMoneyStack } from "react-icons/gi";
 import { jobSliceAction } from "../Job/jobSlice";
@@ -11,6 +12,7 @@ const Company = () => {
   const { company } = useSelector((store) => store.Company);
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const [bookmarkedJobIds, setBookmarkedJobIds] = useState([]);
 
   useEffect(() => {
     window.scrollTo({
@@ -21,12 +23,29 @@ const Company = () => {
     if (!company.compname) {
       navigate("/companies");
     }
+
+    const storedBookmarks = JSON.parse(localStorage.getItem("bookmarks") || "[]");
+    setBookmarkedJobIds(storedBookmarks);
   }, []);
 
   const handleShowJobDesc = (job) => {
       dispatch(jobSliceAction.setJob(job));
       navigate("/Job");
     };
+
+  const handleBookMark = (id) => {
+    let updatedBookmarks = [];
+    const existingBookmarks = JSON.parse(localStorage.getItem("bookmarks") || "[]");
+
+    if (existingBookmarks.includes(id)) {
+      updatedBookmarks = existingBookmarks.filter((bookmarkId) => bookmarkId !== id);
+    } else {
+      updatedBookmarks = [id, ...existingBookmarks];
+    }
+
+    localStorage.setItem("bookmarks", JSON.stringify(updatedBookmarks));
+    setBookmarkedJobIds(updatedBookmarks);
+  };
 
   return (
     <>
@@ -120,12 +139,21 @@ const Company = () => {
                     </div>
                   </div>
                   <div
-                    className="absolute top-5 right-5 p-2 bg-slate-100 rounded-full cursor-pointer hover:scale-110 transition"
-                    onClick={() => {
+                    className={`absolute top-5 right-5 p-2 rounded-full cursor-pointer hover:scale-110 transition ${
+                      bookmarkedJobIds.includes(job.id)
+                        ? "bg-faintGreen text-white"
+                        : "bg-slate-100 text-slate-700"
+                    }`}
+                    onClick={(e) => {
+                      e.stopPropagation();
                       handleBookMark(job.id);
                     }}
                   >
-                    <CiBookmark className="text-2xl" />
+                    {bookmarkedJobIds.includes(job.id) ? (
+                      <BsBookmarkFill className="text-xl" />
+                    ) : (
+                      <CiBookmark className="text-2xl" />
+                    )}
                   </div>
                 </div>
               )) : ""}

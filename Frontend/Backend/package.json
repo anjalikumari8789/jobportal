@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "job-portal": "file:.."
+  }
+}

@@ -1,91 +1,98 @@
 const jwt = require("jsonwebtoken");
 const { candidateModel, employerModel, jobModel } = require("../Database/database");
 const {
-  sendOtpMail,
-  verifyOtp,
+  hashPassword,
+  verifyPassword,
+  isValidPassword,
   generateJWT,
 } = require("../Controller/authFunctions");
-const { LocalStorage } = require("node-localstorage");
-const { application } = require("express");
-const { interviews } = require("./employerRoutes");
 
-exports.login = async (req, res) => {
+const isValidMail = (mail) => /\b[A-Za-z0-9._%+-]+@gmail\.com\b/.test(mail);
+
+const getModelByType = (type) => {
+  if (type === "candidate") return candidateModel;
+  if (type === "employer") return employerModel;
+  return null;
+};
+
+exports.register = async (req, res) => {
   try {
-    const otpSent = await sendOtpMail(req.body.mail, "Registeration OTP");
-    // let otpSent = true;
+    const type = req.body.type;
+    const mail = String(req.body.mail || "").trim().toLowerCase();
+    const password = String(req.body.password || "");
+    const model = getModelByType(type);
 
-    res.json({ status: otpSent });
+    if (!model) {
+      return res.json({ status: false, reason: "invalid_type" });
+    }
+
+    if (!isValidMail(mail)) {
+      return res.json({ status: false, reason: "invalid_email" });
+    }
+
+    if (!isValidPassword(password)) {
+      return res.json({ status: false, reason: "invalid_password" });
+    }
+
+    const existingUser = await model.findOne({ mail });
+    if (existingUser) {
+      return res.json({ status: false, reason: "already_exists" });
+    }
+
+    const passwordHash = await hashPassword(password);
+    const createdUser = await model.create({
+      mail,
+      passwordHash,
+      authProvider: "local",
+    });
+
+    res.json({
+      status: true,
+      candidate: type === "candidate",
+      valid: false,
+      auth: await generateJWT(createdUser.mail, false, type),
+    });
   } catch (error) {
-    res.json({ status: false });
+    res.json({ status: false, reason: "server_error" });
   }
 };
 
-exports.otpVerify = async (req, res) => {
+exports.login = async (req, res) => {
   try {
-    // Check whether otp is correct or not
-    // if (true) {
-      if (verifyOtp(req.body.mail, req.body.otp)) {
-      if (req.body.type === "candidate") {
-        // checks login req is for candidate
-        const candidate = await candidateModel.findOne({
-          mail: req.body.mail,
-        });
-        /* 
-          checks if candidate is already exist or not
-          if not exist then creates a new candidate or
-          if exist then creates a new jwt token and sends back 
-          to the client
-          */
-        if (!candidate) {
-          await candidateModel.create({
-            mail: req.body.mail,
-          });
-          res.json({
-            status: true,
-            valid: false,
-            candidate: true,
-            auth: await generateJWT(req.body.mail, false, "candidate"),
-          });
-        } else {
-          res.json({
-            status: true,
-            candidate: true,
-            valid: candidate.valid,
-            auth: await generateJWT(req.body.mail, true, "candidate"),
-          });
-        }
-        //checks login req is for employer and works same as the above block
-      } else if (req.body.type === "employer") {
-        const employer = await employerModel.findOne({
-          mail: req.body.mail,
-        });
+    const type = req.body.type;
+    const mail = String(req.body.mail || "").trim().toLowerCase();
+    const password = String(req.body.password || "");
+    const model = getModelByType(type);
 
-        if (!employer) {
-          await employerModel.create({
-            mail: req.body.mail,
-          });
-          res.json({
-            status: true,
-            valid: false,
-            candidate: false,
-            auth: await generateJWT(req.body.mail, false, "employer"),
-          });
-        } else {
-          res.json({
-            status: true,
-            candidate: false,
-            valid: employer.valid,
-            auth: await generateJWT(req.body.mail, true, "employer"),
-          });
-        }
-      } else {
-        res.json({ status: false });
-      }
-    } else {
-      res.json({ status: false });
+    if (!model) {
+      return res.json({ status: false, reason: "invalid_type" });
     }
+
+    if (!isValidMail(mail)) {
+      return res.json({ status: false, reason: "invalid_email" });
+    }
+
+    const user = await model.findOne({ mail });
+    if (!user || !user.passwordHash) {
+      return res.json({ status: false, reason: "invalid_credentials" });
+    }
+
+    const isPasswordValid = await verifyPassword(password, user.passwordHash);
+    if (!isPasswordValid) {
+      return res.json({ status: false, reason: "invalid_credentials" });
+    }
+
+    user.lastLoginAt = new Date();
+    await user.save();
+
+    res.json({
+      status: true,
+      candidate: type === "candidate",
+      valid: user.valid,
+      auth: await generateJWT(user.mail, user.valid, type),
+    });
   } catch (error) {
-    res.json({ status: false });
+    res.json({ status: false, reason: "server_error" });
   }
 };
 

@@ -19,14 +19,13 @@ import Spinner from "../Spinner/Spinner";
 const Header = () => {
   const [showSideBar, setShowSideBar] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
-  const [otpSent, setOtpSent] = useState(false);
+  const [authMode, setAuthMode] = useState("login");
+  const [authError, setAuthError] = useState("");
   const [showProfile, setShowProfile] = useState(false);
   const [loading, setLoading] = useState(false);
   const { isInEmployerSection } = useSelector((store) => store.Header);
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const mail = useRef("");
-  const otp = useRef();
   const loginType = useRef("");
   const { loginInfo } = useSelector((store) => store.Header);
 
@@ -50,57 +49,88 @@ const Header = () => {
 
   const handleLoginOpt = (type) => {
     loginType.current = type;
+    setAuthMode("login");
+    setAuthError("");
     setShowLogin(true);
   };
 
   const handleHideLogin = () => {
     setShowLogin(false);
-    setOtpSent(false);
+    setAuthError("");
   };
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    let res = await axios.post("http://localhost:8080/login", {
-      mail: e.target.mail.value,
-    });
-
-    if (res.data.status) {
-      mail.current = e.target.mail.value;
-      setOtpSent(true);
-    } else {
-      e.target.mail.value = "";
-      e.target.mail.placeholder = "Unable to send otp";
+  const getAuthErrorText = (reason) => {
+    switch (reason) {
+      case "already_exists":
+        return "Account already exists. Please login.";
+      case "invalid_credentials":
+        return "Invalid email or password.";
+      case "invalid_password":
+        return "Password must be at least 6 characters.";
+      case "invalid_email":
+        return "Please enter a valid gmail address.";
+      case "invalid_type":
+        return "Invalid account type.";
+      default:
+        return "Unable to authenticate right now.";
     }
-    setLoading(false); 
   };
 
-  const handleOtp = async (e) => {
+  const handleAuthSubmit = async (e) => {
     e.preventDefault();
+    setAuthError("");
+
+    const role = loginType.current;
+    const mail = e.target.mail.value.trim().toLowerCase();
+    const password = e.target.password.value;
+    const confirmPassword = e.target.confirmPassword?.value;
+
+    if (authMode === "register" && password !== confirmPassword) {
+      setAuthError("Passwords do not match.");
+      return;
+    }
+
     setLoading(true);
-    let res = await axios.post("http://localhost:8080/verify", {
-      mail: mail.current,
-      otp: e.target.otp.value,
-      type: loginType.current,
-    });
-    if (res.data.status) {
-      localStorage.setItem("auth", res.data.auth);
-      setShowLogin(false);
-      setOtpSent(false);
-      if (!res.data.valid) {
-        if (res.data.candidate) {
-          navigate("/CandidateLogin");
-        } else {
-          navigate("/EmployerLogin");
+
+    try {
+      const endpoint =
+        authMode === "register"
+          ? "http://localhost:8080/register"
+          : "http://localhost:8080/login";
+
+      const res = await axios.post(endpoint, {
+        mail,
+        password,
+        type: role,
+      });
+
+      if (res.data.status) {
+        localStorage.setItem("auth", res.data.auth);
+        setShowLogin(false);
+        setAuthError("");
+
+        if (!res.data.valid) {
+          if (res.data.candidate) {
+            navigate("/CandidateLogin");
+          } else {
+            navigate("/EmployerLogin");
+          }
         }
+
+        dispatch(
+          headerSliceAction.setLoginInfo({
+            Authenticated: true,
+            role,
+            mail,
+          })
+        );
+      } else {
+        setAuthError(getAuthErrorText(res.data.reason));
       }
-      e.target.otp.value = "";
-      dispatch(headerSliceAction.setLoginInfo({ Authenticated: true }));
-      // navigate("/Employer/")
-    } else {
-      e.target.otp.value = "";
-      e.target.otp.placeholder = "Wrong otp";
+    } catch (error) {
+      setAuthError("Unable to connect to server.");
     }
+
     setLoading(false);
   };
 
@@ -157,11 +187,6 @@ const Header = () => {
               <li>
                 <Link to="/MyJobs" className="cursor-pointer">
                   MyJobs
-                </Link>
-              </li>
-              <li>
-                <Link to="/ResumeScore" className="cursor-pointer">
-                   Resume Score
                 </Link>
               </li>
             </ul>
@@ -302,12 +327,6 @@ const Header = () => {
                   MyJobs
                 </Link>
               </li>
-              <li onClick={handleCloseOptClick}>
-                <Link to="/ResumeScore" className="flex gap-3 items-center pl-6">
-                  <GrSchedules className="text-xl opacity-85" />
-                  Resume Score
-                </Link>
-              </li>
             </ul>
             {loginInfo.Authenticated ? (
               <>
@@ -339,73 +358,89 @@ const Header = () => {
           showLogin ? "flex" : "hidden"
         } w-full h-full bg-[#08080876] top-0 left-0 right-0 bottom-0 z-50 justify-center items-end md:items-center`}
       >
-        {otpSent ? (
-          <form onSubmit={handleOtp}>
-            <div className="w-[100vw] md:max-w-md relative bg-white p-8 rounded-lg flex flex-col gap-5  ">
-              <h1 className="text-xl font-bold">Enter OTP</h1>
+        <form onSubmit={handleAuthSubmit}>
+          <div className="w-[100vw] md:max-w-md relative bg-white p-8 rounded-lg flex flex-col gap-4">
+            <h1 className="text-xl font-bold capitalize">
+              {loginType.current} {authMode}
+            </h1>
+
+            <input
+              type="email"
+              name="mail"
+              placeholder="Eg: xyz@gmail.com"
+              className="outline-faintGreen border border-slate-300 p-2 rounded-lg"
+              required
+            />
+
+            <input
+              type="password"
+              name="password"
+              placeholder="Enter password"
+              className="outline-faintGreen border border-slate-300 p-2 rounded-lg"
+              required
+            />
+
+            {authMode === "register" ? (
               <input
-                type="number"
-                name="otp"
-                id=""
-                placeholder="xxxxx"
-                className="outline-faintGreen border border-slate-300 p-2 rounded-lg"
-              />
-              <hr />
-              <input
-                type="submit"
-                value="Verify OTP"
-                className="bg-faintGreen text-white p-2 w-full rounded-md outline-none font-semibold text-lg"
-                ref={otp}
-              />
-              <div className="absolute bg-black text-white md:text-black md:bg-transparent p-2 rounded-full right-5 -top-10 md:top-5 cursor-pointer">
-                <RxCross1
-                  className="text-base md:text-lg"
-                  onClick={handleHideLogin}
-                />
-              </div>
-              <div
-                className={`${
-                  loading ? "absolute" : "hidden"
-                } z-50 bg-white rounded-lg flex justify-center items-center top-0 left-0 right-0 bottom-0 `}
-              >
-                <Spinner />
-              </div>
-            </div>
-          </form>
-        ) : (
-          <form onSubmit={handleLogin}>
-            <div className="w-[100vw] md:max-w-md relative bg-white p-8 rounded-lg flex flex-col gap-5  ">
-              <h1 className="text-xl font-bold">Enter your email</h1>
-              <input
-                type="email"
-                name="mail"
-                placeholder="Eg: xyz@gmail.com"
+                type="password"
+                name="confirmPassword"
+                placeholder="Confirm password"
                 className="outline-faintGreen border border-slate-300 p-2 rounded-lg"
                 required
               />
-              <p className="text-sm opacity-65">Be a part of our community</p>
-              <hr />
-              <input
-                type="submit"
-                value="Next"
-                className="bg-faintGreen text-white p-2 w-full rounded-md outline-none font-semibold text-lg "
+            ) : (
+              ""
+            )}
+
+            <p className="text-sm opacity-65">
+              {authMode === "register"
+                ? "Create your account to continue"
+                : "Use your email and password to continue"}
+            </p>
+
+            {authError ? (
+              <p className="text-sm text-red-600 font-semibold">{authError}</p>
+            ) : (
+              ""
+            )}
+
+            <hr />
+
+            <input
+              type="submit"
+              value={authMode === "register" ? "Create Account" : "Login"}
+              className="bg-faintGreen text-white p-2 w-full rounded-md outline-none font-semibold text-lg"
+            />
+
+            <button
+              type="button"
+              className="text-faintGreen font-semibold"
+              onClick={() => {
+                setAuthError("");
+                setAuthMode((prev) => (prev === "login" ? "register" : "login"));
+              }}
+            >
+              {authMode === "login"
+                ? "New user? Create account"
+                : "Already have an account? Login"}
+            </button>
+
+            <div className="absolute bg-black text-white md:text-black md:bg-transparent p-2 rounded-full right-5 -top-10 md:top-5 cursor-pointer">
+              <RxCross1
+                className="text-base md:text-lg"
+                onClick={handleHideLogin}
               />
-              <div className="absolute bg-black text-white md:text-black md:bg-transparent p-2 rounded-full right-5 -top-10 md:top-5 cursor-pointer">
-                <RxCross1
-                  className="text-base md:text-lg"
-                  onClick={handleHideLogin}
-                />
-              </div>
-              <div
-                className={`${
-                  loading ? "absolute" : "hidden"
-                } z-50 bg-white rounded-lg flex justify-center items-center top-0 left-0 right-0 bottom-0 `}
-              >
-                <Spinner />
-              </div>
             </div>
-          </form>
-        )}
+
+            <div
+              className={`${
+                loading ? "absolute" : "hidden"
+              } z-50 bg-white rounded-lg flex justify-center items-center top-0 left-0 right-0 bottom-0 `}
+            >
+              <Spinner />
+            </div>
+          </div>
+        </form>
       </section>
     </>
   );

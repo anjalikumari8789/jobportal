@@ -9,8 +9,8 @@ const fileUpload = require("express-fileupload");
 
 const fs = require("fs");
 const {
+  register,
   login,
-  otpVerify,
   candidateDetails,
   employerDetails,
   auth,
@@ -34,7 +34,6 @@ const {
   deleteInterviewNotification,
 } = require("./Routes/employerRoutes");
 const { jobs, bookMarks, searchCompany } = require("./Routes/jobRoutes");
-const { calculateScore } = require("./Routes/resumeScoreRoutes");
 require("dotenv").config();
 
 app.use(express.static(path.resolve(__dirname, "dist")));
@@ -107,15 +106,14 @@ app.get("/bookmarks", bookMarks);
 app.get("/searchcompany", searchCompany);
 app.get("/candidates", isAuthenticated, candidates);
 
+app.post("/register", register);
 app.post("/login", login);
-app.post("/verify", otpVerify);
 app.post("/candidatedetails", candidateDetails);
 app.post("/employerdetails", employerDetails);
 app.post("/auth", auth);
 app.post("/postjob", isAuthenticated, postJob);
 app.post("/apply", isAuthenticated, resumeUpload.single("resume"), applyForJob);
 app.post("/schedule", isAuthenticated,  scheduleInterview);
-app.post("/resume-score", isAuthenticated, calculateScore);
 
 // app.post(
 //   "/changeprofilepic",

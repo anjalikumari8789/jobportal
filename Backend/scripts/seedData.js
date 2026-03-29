@@ -1,5 +1,6 @@
 require("dotenv").config();
 const mongoose = require("mongoose");
+const bcrypt = require("bcrypt");
 const {
   candidateModel,
   employerModel,
@@ -8,6 +9,8 @@ const {
 } = require("../Database/database");
 
 const shouldReset = !process.argv.includes("--no-reset");
+const seedPassword = process.env.SEED_USER_PASSWORD || "Welcome@123";
+const saltRounds = Number(process.env.BCRYPT_SALT_ROUNDS || 10);
 
 const candidates = [
   {
@@ -191,6 +194,8 @@ const jobs = [
 
 async function seed() {
   try {
+    const passwordHash = await bcrypt.hash(seedPassword, saltRounds);
+
     if (shouldReset) {
       await Promise.all([
         candidateModel.deleteMany({}),
@@ -201,10 +206,22 @@ async function seed() {
       console.log("Existing data cleared.");
     }
 
-    const insertedCandidates = await candidateModel.insertMany(candidates, {
+    const seededCandidates = candidates.map((candidate) => ({
+      ...candidate,
+      passwordHash,
+      authProvider: "local",
+    }));
+
+    const seededEmployers = employers.map((employer) => ({
+      ...employer,
+      passwordHash,
+      authProvider: "local",
+    }));
+
+    const insertedCandidates = await candidateModel.insertMany(seededCandidates, {
       ordered: true,
     });
-    const insertedEmployers = await employerModel.insertMany(employers, {
+    const insertedEmployers = await employerModel.insertMany(seededEmployers, {
       ordered: true,
     });
 
@@ -356,6 +373,7 @@ async function seed() {
     };
 
     console.log("Seed complete:", summary);
+    console.log("Seed user login password:", seedPassword);
   } catch (error) {
     console.error("Seed failed:", error.message);
     process.exitCode = 1;
