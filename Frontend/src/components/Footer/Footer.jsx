@@ -29,7 +29,7 @@ const Footer = () => {
           <div className="my-12 border-b border-white w"></div>
 
           <div className="flex flex-col text-center md:flex-row gap-4 md:gap-10 text-sm">
-            <a href="">© 2025 Apna | All rights reserved</a>
+            <a href="">© 2026 Apna | All rights reserved</a>
             <a href="">Privacy Policy</a>
             <a href="">Terms & Conditions</a>
           </div>
