@@ -1,0 +1,67 @@
+@startuml Combined_Use_Case
+left to right direction
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #F9F9F9
+  BorderColor #3A3A3A
+}
+
+actor "Platform User" as PlatformUser
+actor Guest
+actor Candidate
+actor Employer
+
+Guest --|> PlatformUser
+Candidate --|> PlatformUser
+Employer --|> PlatformUser
+
+rectangle "Job Portal System" {
+  usecase "Register" as UC_Register
+  usecase "Login" as UC_Login
+  usecase "Complete Profile" as UC_CompleteProfile
+  usecase "View Jobs" as UC_ViewJobs
+  usecase "Filter/Search Jobs" as UC_FilterJobs
+  usecase "Bookmark Job" as UC_Bookmark
+  usecase "Apply for Job" as UC_Apply
+  usecase "Upload Resume" as UC_UploadResume
+  usecase "Track Application Status" as UC_TrackStatus
+
+  usecase "Post Job" as UC_PostJob
+  usecase "Manage Jobs" as UC_ManageJobs
+  usecase "View Applied Candidates" as UC_ViewAppliedCandidates
+  usecase "Reject Candidate" as UC_RejectCandidate
+  usecase "Schedule Interview" as UC_ScheduleInterview
+  usecase "View Interviews" as UC_ViewInterviews
+
+  usecase "Validate Credentials" as UC_ValidateCredentials
+  usecase "Authorize Token" as UC_AuthorizeToken
+}
+
+PlatformUser --> UC_Register
+PlatformUser --> UC_Login
+
+Candidate --> UC_CompleteProfile
+Candidate --> UC_ViewJobs
+Candidate --> UC_Bookmark
+Candidate --> UC_Apply
+Candidate --> UC_TrackStatus
+
+Employer --> UC_CompleteProfile
+Employer --> UC_PostJob
+Employer --> UC_ManageJobs
+Employer --> UC_ViewAppliedCandidates
+Employer --> UC_RejectCandidate
+Employer --> UC_ScheduleInterview
+Employer --> UC_ViewInterviews
+
+UC_ViewJobs .> UC_FilterJobs : <<include>>
+UC_Apply .> UC_UploadResume : <<include>>
+UC_Login .> UC_ValidateCredentials : <<include>>
+UC_ManageJobs .> UC_AuthorizeToken : <<include>>
+UC_ViewAppliedCandidates .> UC_AuthorizeToken : <<include>>
+UC_ScheduleInterview .> UC_AuthorizeToken : <<include>>
+
+UC_Bookmark .> UC_ViewJobs : <<extend>>
+UC_RejectCandidate .> UC_ViewAppliedCandidates : <<extend>>
+UC_ScheduleInterview .> UC_ViewAppliedCandidates : <<extend>>
+@enduml

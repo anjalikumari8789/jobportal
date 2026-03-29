@@ -1,0 +1,31 @@
+@startuml Candidate_Use_Case
+left to right direction
+actor Candidate
+
+rectangle "Candidate Module" {
+  usecase "Register" as C_Register
+  usecase "Login" as C_Login
+  usecase "Complete Profile" as C_CompleteProfile
+  usecase "Browse Jobs" as C_BrowseJobs
+  usecase "Search/Filter Jobs" as C_FilterJobs
+  usecase "Bookmark/Unbookmark Job" as C_Bookmark
+  usecase "Apply to Job" as C_Apply
+  usecase "Upload Resume" as C_UploadResume
+  usecase "Track Application & Interview Status" as C_Track
+  usecase "Update Candidate Profile" as C_UpdateProfile
+  usecase "Validate Credentials" as C_Validate
+}
+
+Candidate --> C_Register
+Candidate --> C_Login
+Candidate --> C_CompleteProfile
+Candidate --> C_BrowseJobs
+Candidate --> C_Bookmark
+Candidate --> C_Apply
+Candidate --> C_Track
+Candidate --> C_UpdateProfile
+
+C_BrowseJobs .> C_FilterJobs : <<include>>
+C_Apply .> C_UploadResume : <<include>>
+C_Login .> C_Validate : <<include>>
+@enduml

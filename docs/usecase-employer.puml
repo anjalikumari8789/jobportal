@@ -1,0 +1,38 @@
+@startuml Employer_Use_Case
+left to right direction
+actor Employer
+
+rectangle "Employer Module" {
+  usecase "Register" as E_Register
+  usecase "Login" as E_Login
+  usecase "Complete Company Profile" as E_CompleteProfile
+  usecase "Post Job" as E_PostJob
+  usecase "Update/Delete Job" as E_ManageJobs
+  usecase "View Applicants" as E_ViewApplicants
+  usecase "Reject Candidate" as E_Reject
+  usecase "Schedule Interview" as E_Schedule
+  usecase "View Interview List" as E_ViewInterviews
+  usecase "Update Employer Profile" as E_UpdateProfile
+  usecase "Validate Credentials" as E_Validate
+  usecase "Authorize Token" as E_Authorize
+}
+
+Employer --> E_Register
+Employer --> E_Login
+Employer --> E_CompleteProfile
+Employer --> E_PostJob
+Employer --> E_ManageJobs
+Employer --> E_ViewApplicants
+Employer --> E_Reject
+Employer --> E_Schedule
+Employer --> E_ViewInterviews
+Employer --> E_UpdateProfile
+
+E_Login .> E_Validate : <<include>>
+E_ManageJobs .> E_Authorize : <<include>>
+E_ViewApplicants .> E_Authorize : <<include>>
+E_Schedule .> E_Authorize : <<include>>
+
+E_Reject .> E_ViewApplicants : <<extend>>
+E_Schedule .> E_ViewApplicants : <<extend>>
+@enduml

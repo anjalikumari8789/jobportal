@@ -1,0 +1,150 @@
+@startuml Class_Diagram
+skinparam classAttributeIconSize 0
+hide circle
+
+enum Role {
+  CANDIDATE
+  EMPLOYER
+}
+
+enum ApplicationStatus {
+  IN_REVIEW
+  REJECTED
+  INTERVIEW_SCHEDULED
+}
+
+abstract class User {
+  +mail: String
+  +passwordHash: String
+  +valid: Boolean
+  +authProvider: String
+  +lastLoginAt: Date
+}
+
+class Candidate {
+  +id: String
+  +candname: String
+  +contactmail: String
+  +dob: String
+  +gender: String
+  +education: String
+  +location: String
+  +field: String
+  +englvl: String
+  +experience: String
+  +jobtitle: String
+  +img: String
+}
+
+class Employer {
+  +empname: String
+  +compname: String
+  +compimg: String
+}
+
+class Job {
+  +id: String
+  +jtitle: String
+  +compname: String
+  +compimg: String
+  +minsal: Number
+  +maxsal: Number
+  +location: String
+  +field: String
+  +experience: String
+  +jobdesc: String
+  +appliedcount: Number
+}
+
+class Application {
+  +candidateId: String
+  +jobId: String
+  +resume: String
+  +status: ApplicationStatus
+  +date: String
+  +time: String
+  +location: String
+}
+
+class Interview {
+  +id: String
+  +candname: String
+  +jobrole: String
+  +contmail: String
+  +date: String
+  +time: String
+  +location: String
+}
+
+User <|-- Candidate
+User <|-- Employer
+
+Candidate "1" o-- "0..*" Application : creates >
+Job "1" o-- "0..*" Application : receives >
+Employer "1" -- "0..*" Job : posts >
+Employer "1" -- "0..*" Interview : schedules >
+Candidate "1" -- "0..*" Interview : attends >
+
+class AuthService {
+  +register(type, mail, password)
+  +login(type, mail, password)
+  +hashPassword(password)
+  +verifyPassword(password, hash)
+  +generateJWT(mail, valid, role)
+}
+
+class JobService {
+  +getJobs(filters, page)
+  +bookmarkJob(candidateId, jobId)
+  +applyForJob(candidateId, jobId, resume)
+  +deleteJob(employerMail, jobId)
+}
+
+class InterviewService {
+  +scheduleInterview(employerMail, candidateId, jobId, date, time, location)
+  +deleteInterviewNotification(employerMail, interviewId)
+}
+
+class AuthRoutes {
+  +register(req, res)
+  +login(req, res)
+  +auth(req, res)
+  +isAuthenticated(req, res, next)
+  +candidateDetails(req, res)
+  +employerDetails(req, res)
+}
+
+class CandidateRoutes {
+  +updateCandidate(req, res)
+  +applyForJob(req, res)
+  +updateCandidatePP(req, res)
+  +deleteNotification(req, res)
+}
+
+class EmployerRoutes {
+  +postJob(req, res)
+  +updateEmployer(req, res)
+  +deleteJob(req, res)
+  +rejectCandidate(req, res)
+  +scheduleInterview(req, res)
+  +candidates(req, res)
+}
+
+class JobRoutes {
+  +jobs(req, res)
+  +bookMarks(req, res)
+  +searchCompany(req, res)
+}
+
+AuthRoutes ..> AuthService
+CandidateRoutes ..> JobService
+EmployerRoutes ..> JobService
+EmployerRoutes ..> InterviewService
+JobRoutes ..> JobService
+
+AuthService ..> Candidate
+AuthService ..> Employer
+JobService ..> Job
+JobService ..> Application
+InterviewService ..> Interview
+@enduml
